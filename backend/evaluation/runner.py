@@ -14,7 +14,7 @@ from app.features.ai.product_agent.graph import create_product_graph
 
 from evaluation.evaluators.deterministic import evaluate_agent_case
 from evaluation.evaluators.answer_quality import evaluate_answer_quality
-
+from app.features.ai.movement_agent.graph import create_movement_graph
 
 DATASET_DIR = Path(__file__).resolve().parent / "datasets"
 
@@ -26,6 +26,12 @@ AGENTS = {
     "product": {
         "dataset": DATASET_DIR / "product.json",
         "graph_factory": create_product_graph,
+    },
+    
+    "movement": {
+        "dataset": DATASET_DIR / "movement.json",
+        "graph_factory": create_movement_graph,
+        "user_id": 3,
     },
 }
 
@@ -56,8 +62,10 @@ def run_evaluation(agent_name: str) -> list[dict]:
     db = SessionLocal()
 
     try:
+        user_id = AGENTS[agent_name]["user_id"]
+        
         user = db.query(User).filter(
-            User.id == 5,
+            User.id == user_id,
             User.is_active.is_(True),
         ).first()
 
