@@ -1,0 +1,108 @@
+
+{
+  "dataset_name": "movement_agent",
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "MOV-001",
+      "category": "receipt_history",
+      "query": "Show me only the receipt entries for Samsung.",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "product_name": "Samsung"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Identify only RECEIPT movements",
+        "Report the quantity of each receipt",
+        "Calculate the total received quantity correctly",
+        "Use values returned by the tool"
+      ]
+    },
+    {
+      "id": "MOV-002",
+      "category": "issue_quantity_aggregation",
+      "query": "How many units were issued from Samsung in total?",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "product_name": "Samsung"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Identify ISSUE movements only",
+        "Calculate the total issued quantity correctly",
+        "Report the total as 12 units",
+        "Do not confuse issued quantities with receipts"
+      ]
+    },
+    {
+      "id": "MOV-003",
+      "category": "latest_movement",
+      "query": "What was the most recent inventory movement for Samsung?",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "product_name": "Samsung"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Identify the most recent movement using its timestamp",
+        "Report the movement type as RECEIPT",
+        "Report the quantity as 20 units",
+        "Include the correct timestamp"
+      ]
+    },
+    {
+      "id": "MOV-004",
+      "category": "movement_type_filter",
+      "query": "Were any stock adjustments recorded for Samsung?",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "product_name": "Samsung"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Check the retrieved movement records for ADJUSTMENT entries",
+        "Explain that no adjustments were recorded",
+        "Do not confuse receipts or issues with adjustments"
+      ]
+    },
+    {
+      "id": "MOV-005",
+      "category": "sku_lookup_empty_history",
+      "query": "Show the movement history for SKU HP-PROBOOK-450.",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "sku": "HP-PROBOOK-450"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Identify the product using the supplied SKU",
+        "Explain that no movement history is available",
+        "Do not report the product as missing",
+        "Do not invent movement records"
+      ]
+    },
+    {
+      "id": "MOV-006",
+      "category": "movement_metadata",
+      "query": "Which user recorded Samsung's most recent movement, and what note was saved?",
+      "expected_tool": "get_inventory_movements",
+      "expected_arguments": {
+        "product_name": "Samsung"
+      },
+      "expected_outcome": "success",
+      "expected_error_type": null,
+      "answer_requirements": [
+        "Identify the most recent movement",
+        "Report the performing user ID as 3",
+        "Report the note as new stock in",
+        "Use the correct movement record"
+      ]
+    }
+  ]
+}
