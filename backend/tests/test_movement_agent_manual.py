@@ -28,7 +28,7 @@ try:
         {
             "messages": [
                 HumanMessage(
-                    content="Record a receipt of 50 units for Samsung."
+                    content="Show me the movement history for SKU Admin-create1122."
                 )
             ]
         }
