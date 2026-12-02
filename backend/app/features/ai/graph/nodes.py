@@ -47,3 +47,20 @@ def run_specialist(graph, state: OpsPilotState) -> dict:
                 "message": "The selected specialist could not complete the request.",
             },
         }
+
+
+
+def create_specialist_nodes(context: AIToolContext):
+
+    product_graph = create_product_graph(context)
+    inventory_graph = create_inventory_graph(context)
+    movement_graph = create_movement_graph(context)
+
+    return {
+        "product": lambda state: run_specialist(product_graph, state),
+        "inventory": lambda state: run_specialist(inventory_graph, state),
+        "movement": lambda state: run_specialist(movement_graph, state),
+    }
+    
+
+
