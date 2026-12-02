@@ -7,14 +7,12 @@ from app.features.ai.product_agent.graph import create_product_graph
 from app.features.ai.inventory_agent.graph import create_inventory_graph
 from app.features.ai.movement_agent.graph import create_movement_graph
 
+import logging
 
-def create_specialist_nodes(context: AIToolContext):
+logger = logging.getLogger(__name__)
 
-    product_graph = create_product_graph(context)
-    inventory_graph = create_inventory_graph(context)
-    movement_graph = create_movement_graph(context)
-
-    def run_specialist(graph, state: OpsPilotState) -> dict:
+def run_specialist(graph, state: OpsPilotState) -> dict:
+    try:
         result = graph.invoke(
             {
                 "messages": [
@@ -28,24 +26,24 @@ def create_specialist_nodes(context: AIToolContext):
         for message in reversed(messages):
             if isinstance(message, AIMessage) and not message.tool_calls:
                 return {
-                    "final_response": message.content
+                    "final_response": message.content,
+                    "error": None,
                 }
 
         raise RuntimeError(
             "Specialist did not produce a final response."
         )
 
-    def product_node(state: OpsPilotState) -> dict:
-        return run_specialist(product_graph, state)
+    except Exception:
+        logger.exception("Specialist execution failed.")
 
-    def inventory_node(state: OpsPilotState) -> dict:
-        return run_specialist(inventory_graph, state)
-
-    def movement_node(state: OpsPilotState) -> dict:
-        return run_specialist(movement_graph, state)
-
-    return {
-        "product": product_node,
-        "inventory": inventory_node,
-        "movement": movement_node,
-    }
+        return {
+            "final_response": (
+                "I'm sorry, but I couldn't complete your request "
+                "due to an internal error. Please try again."
+            ),
+            "error": {
+                "type": "specialist_execution_error",
+                "message": "The selected specialist could not complete the request.",
+            },
+        }
