@@ -6,14 +6,15 @@ from app.features.ai.state import OpsPilotState
 
 from app.features.ai.supervisor.node import create_supervisor_node
 from app.features.ai.supervisor.router import route_to_specialist
-from app.features.ai.graph.nodes import run_specialist
+from app.features.ai.graph.nodes import create_specialist_nodes
+
 
 def create_opspilot_graph(context: AIToolContext):
 
     builder = StateGraph(OpsPilotState)
 
     supervisor_node = create_supervisor_node()
-    specialist_nodes = run_specialist(context)
+    specialist_nodes = create_specialist_nodes(context)
 
     builder.add_node("supervisor", supervisor_node)
 
