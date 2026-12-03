@@ -43,6 +43,7 @@ def create_opspilot_graph(context: AIToolContext):
             "inventory": "inventory",
             "movement": "movement",
             "unsupported": "unsupported",
+            "supervisor_error": END,
         },
     )
 
