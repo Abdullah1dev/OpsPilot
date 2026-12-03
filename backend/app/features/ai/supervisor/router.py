@@ -1,8 +1,13 @@
+
 from app.features.ai.state import OpsPilotState
 from app.features.ai.schemas import SpecialistType
 
 
 def route_to_specialist(state: OpsPilotState) -> str:
+    # A Supervisor failure must not be treated as an unsupported query.
+    if state.get("error") is not None:
+        return "supervisor_error"
+
     specialist = state["specialist"]
 
     if specialist == SpecialistType.PRODUCT:
@@ -14,4 +19,7 @@ def route_to_specialist(state: OpsPilotState) -> str:
     if specialist == SpecialistType.MOVEMENT:
         return "movement"
 
-    return "unsupported"
+    if specialist == SpecialistType.UNSUPPORTED:
+        return "unsupported"
+
+    raise ValueError(f"Invalid specialist decision: {specialist}")
