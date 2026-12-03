@@ -4,6 +4,15 @@ from enum import Enum
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+    field_validator,
+)
+
+
 class SpecialistType(str, Enum):
     INVENTORY = "inventory"
     PRODUCT = "product"
@@ -59,6 +68,24 @@ class ToolResult(BaseModel):
 
         return self
 
+
+
+
+
+class AIQueryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("query")
+    @classmethod
+    def validate_query(cls, value: str) -> str:
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Query cannot be empty.")
+
+        return value
 
 
 
