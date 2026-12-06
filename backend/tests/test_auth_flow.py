@@ -29,6 +29,7 @@ with SessionLocal() as db:
         
         )
         authenticated_user = get_current_user(
+            
                 credentials=credentials,
                 db=db,
         

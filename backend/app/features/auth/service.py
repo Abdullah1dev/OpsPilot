@@ -50,7 +50,6 @@ def register_user(db: Session, user_data: UserRegister) -> User:
                 status_code=status.HTTP_409_CONFLICT,
                 detail="An account with this email already exists",
             )
-
         raise
 
     return user

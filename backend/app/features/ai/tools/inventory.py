@@ -4,7 +4,6 @@ from langchain_core.tools import tool
 
 
 
-
 def create_inventory_langchain_tool(context: AIToolContext):
     @tool
     def get_inventory(

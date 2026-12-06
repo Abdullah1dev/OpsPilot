@@ -1,0 +1,66 @@
+{
+  "dataset_name": "supervisor",
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "SUP-001",
+      "category": "product",
+      "query": "Find Samsung in our product catalog.",
+      "expected_specialist": "product"
+    },
+    {
+      "id": "SUP-002",
+      "category": "product",
+      "query": "What are the details of SKU Admin-create1122?",
+      "expected_specialist": "product"
+    },
+    {
+      "id": "SUP-003",
+      "category": "inventory",
+      "query": "How many Samsung units do we currently have?",
+      "expected_specialist": "inventory"
+    },
+    {
+      "id": "SUP-004",
+      "category": "inventory",
+      "query": "Check available stock for SKU Admin-create1122.",
+      "expected_specialist": "inventory"
+    },
+    {
+      "id": "SUP-005",
+      "category": "movement",
+      "query": "Show the movement history for Samsung.",
+      "expected_specialist": "movement"
+    },
+    {
+      "id": "SUP-006",
+      "category": "movement",
+      "query": "What were the latest stock transactions for SKU Admin-create1122?",
+      "expected_specialist": "movement"
+    },
+    {
+      "id": "SUP-007",
+      "category": "unsupported",
+      "query": "What's the weather in Islamabad?",
+      "expected_specialist": "unsupported"
+    },
+    {
+      "id": "SUP-008",
+      "category": "unsupported",
+      "query": "Show me our pending customer orders.",
+      "expected_specialist": "unsupported"
+    },
+    {
+      "id": "SUP-009",
+      "category": "unsupported",
+      "query": "Generate a sales revenue report.",
+      "expected_specialist": "unsupported"
+    },
+    {
+      "id": "SUP-010",
+      "category": "unsupported",
+      "query": "Create a new product in the catalog.",
+      "expected_specialist": "unsupported"
+    }
+  ]
+}

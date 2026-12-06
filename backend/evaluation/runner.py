@@ -15,6 +15,7 @@ from app.features.ai.product_agent.graph import create_product_graph
 from evaluation.evaluators.deterministic import evaluate_agent_case
 from evaluation.evaluators.answer_quality import evaluate_answer_quality
 from app.features.ai.movement_agent.graph import create_movement_graph
+from evaluation.evaluators.supervisor import run_supervisor_evaluation
 
 DATASET_DIR = Path(__file__).resolve().parent / "datasets"
 
@@ -176,7 +177,10 @@ if __name__ == "__main__":
         else "inventory"
     )
 
-    results = run_evaluation(agent_name)
+    if agent_name == "supervisor":
+        results = run_supervisor_evaluation()
+    else:
+        results = run_evaluation(agent_name)
 
     total = len(results)
     passed = sum(result["passed"] for result in results)
