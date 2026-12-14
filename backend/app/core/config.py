@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     
     
+    
+    # Google OAuth integration
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
+    google_oauth_redirect_uri: str = (
+        "http://localhost:8000/integrations/google/callback"
+    )
+    google_token_encryption_key: str | None = None
+    
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
