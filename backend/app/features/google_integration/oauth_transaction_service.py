@@ -12,6 +12,9 @@ from app.features.google_integration.models import (
     GoogleOAuthTransaction,
 )
 
+from sqlalchemy import update
+from app.features.google_integration.encryption import decrypt_token
+
 
 OAUTH_TRANSACTION_EXPIRY_MINUTES = 10
 
@@ -55,3 +58,38 @@ def create_oauth_transaction(
     db.flush()
 
     return transaction, state, code_verifier
+
+
+
+def consume_oauth_transaction(
+    db: Session,
+    state: str,
+) -> tuple[GoogleOAuthTransaction, str]:
+    now = datetime.now(timezone.utc)
+
+    statement = (
+        update(GoogleOAuthTransaction)
+        .where(
+            GoogleOAuthTransaction.state_hash
+            == hash_oauth_state(state),
+            GoogleOAuthTransaction.expires_at > now,
+            GoogleOAuthTransaction.consumed_at.is_(None),
+        )
+        .values(consumed_at=now)
+        .returning(GoogleOAuthTransaction)
+    )
+
+    transaction = db.execute(
+        statement
+    ).scalar_one_or_none()
+
+    if transaction is None:
+        raise ValueError(
+            "Invalid, expired, or already-used OAuth transaction."
+        )
+
+    code_verifier = decrypt_token(
+        transaction.code_verifier_encrypted
+    )
+
+    return transaction, code_verifier
