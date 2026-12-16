@@ -11,6 +11,7 @@ from app.features.inventory import models as inventory_models  # noqa: F401
 from app.features.auth import models as auth_models  # noqa: F401
 
 from app.features.products import models as product_models
+from app.features.google_integration import models as google_integration_models  
 
 
 config = context.config
