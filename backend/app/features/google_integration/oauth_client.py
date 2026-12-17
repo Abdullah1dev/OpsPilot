@@ -56,3 +56,21 @@ async def create_google_authorization_url(
         )
 
     return authorization_url
+
+
+
+async def exchange_google_authorization_code(
+    code: str,
+    code_verifier: str,
+) -> dict:
+    client = create_google_oauth_client()
+
+    async with client:
+        token = await client.fetch_token(
+            GOOGLE_TOKEN_URL,
+            code=code,
+            redirect_uri=settings.google_oauth_redirect_uri,
+            code_verifier=code_verifier,
+        )
+
+    return token
