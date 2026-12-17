@@ -1,4 +1,3 @@
-
 import secrets
 from datetime import datetime, timezone
 
@@ -17,6 +16,7 @@ from app.features.auth.models import User
 from app.features.google_integration.encryption import encrypt_token
 from app.features.google_integration.models import GoogleIntegration
 from app.features.google_integration.oauth_client import (
+    GOOGLE_SHEETS_SCOPE,
     create_google_authorization_url,
     exchange_google_authorization_code,
 )
@@ -38,8 +38,6 @@ GOOGLE_STATE_COOKIE = "google_oauth_state"
 OAUTH_TRANSACTION_MAX_AGE = 600
 
 
-
-
 def oauth_error_response(status_code: int, detail: str):
     response = JSONResponse(
         status_code=status_code,
@@ -52,7 +50,6 @@ def oauth_error_response(status_code: int, detail: str):
     )
 
     return response
-
 
 
 @router.get("/connect")
@@ -96,7 +93,7 @@ async def connect_google(
         status_code=302,
     )
 
-    # 5. Bind the callback to the browser that initiated it.
+    # 5. Bind the callback to the initiating browser.
     response.set_cookie(
         key=GOOGLE_STATE_COOKIE,
         value=state,
@@ -109,8 +106,6 @@ async def connect_google(
     )
 
     return response
-
-
 
 
 @router.get("/callback")
@@ -136,7 +131,7 @@ async def google_callback(
             "Invalid Google authorization response.",
         )
 
-    # Step 2: Verify that the browser initiated this request.
+    # Step 2: Verify that this browser initiated the request.
     if not secrets.compare_digest(state, cookie_state):
         return oauth_error_response(
             400,
@@ -157,6 +152,7 @@ async def google_callback(
 
     except ValueError:
         db.rollback()
+
         return oauth_error_response(
             400,
             "Google authorization request is invalid or expired.",
@@ -164,12 +160,14 @@ async def google_callback(
 
     except Exception:
         db.rollback()
+
         return oauth_error_response(
             500,
             "Unable to validate Google authorization.",
         )
 
-    # Step 4: Verify the initiating administrator is still authorized.
+    # Step 4: Verify that the initiating administrator
+    # is still active and authorized.
     admin_user = db.get(User, admin_user_id)
 
     if (
@@ -205,7 +203,22 @@ async def google_callback(
             "Google returned an incomplete token response.",
         )
 
-    # Step 6: Find an existing Google integration.
+    # Step 6: Verify the required Google Sheets permission.
+    raw_scopes = token.get("scope") or ""
+
+    granted_scopes = (
+        raw_scopes.split()
+        if isinstance(raw_scopes, str)
+        else list(raw_scopes)
+    )
+
+    if GOOGLE_SHEETS_SCOPE not in granted_scopes:
+        return oauth_error_response(
+            403,
+            "Google did not grant the required Sheets read-only permission.",
+        )
+
+    # Step 7: Find an existing Google integration.
     integration = db.scalar(
         select(GoogleIntegration).where(
             GoogleIntegration.provider == "google_sheets"
@@ -219,23 +232,15 @@ async def google_callback(
             "Google did not provide a refresh token.",
         )
 
-    # Step 7: Encrypt tokens and persist the integration.
+    # Step 8: Encrypt tokens and persist the integration.
     try:
-        raw_scopes = token.get("scope") or []
-
-        scopes = (
-            raw_scopes.split()
-            if isinstance(raw_scopes, str)
-            else list(raw_scopes)
-        )
-
         integration_data = {
             "access_token_encrypted": encrypt_token(access_token),
             "token_expires_at": datetime.fromtimestamp(
                 float(expires_at),
                 tz=timezone.utc,
             ),
-            "scopes": scopes,
+            "scopes": granted_scopes,
             "connected_by": admin_user_id,
         }
 
@@ -261,12 +266,13 @@ async def google_callback(
 
     except Exception:
         db.rollback()
+
         return oauth_error_response(
             500,
             "Unable to save Google integration.",
         )
 
-    # Step 8: Confirm success and remove the temporary cookie.
+    # Step 9: Confirm success and remove the temporary cookie.
     response = JSONResponse(
         content={
             "status": "connected",
