@@ -4,7 +4,7 @@ import pytest
 from app.features.auth.models import User
 from app.features.products.models import Product
 from app.features.inventory.models import Inventory
-from app.features.inventory.service import get_inventory_by_product_name
+from app.features.inventory.service import get_inventory
 from app.infrastructure.database.session import SessionLocal
 from app.shared.enums.roles import UserRole
 
@@ -48,10 +48,10 @@ def test_get_inventory_by_product_name(db, current_user):
     db.add(inventory)
     db.flush()
 
-    result = get_inventory_by_product_name(
-        db,
-        "Service Test Laptop",
-        current_user,
+    result = get_inventory(
+        db=db,
+        current_user=current_user,
+        product_name="Service Test Laptop",
     )
 
     assert result is not None
@@ -62,10 +62,12 @@ def test_get_inventory_by_product_name(db, current_user):
 
 
 def test_get_inventory_for_nonexistent_product(db, current_user):
-    result = get_inventory_by_product_name(
-        db,
-        "Product That Does Not Exist 12345",
-        current_user,
-    )
-
-    assert result is None
+    with pytest.raises(
+        ValueError,
+        match="No product matches",
+    ):
+        get_inventory(
+            db=db,
+            current_user=current_user,
+            product_name="Product That Does Not Exist 12345",
+        )
