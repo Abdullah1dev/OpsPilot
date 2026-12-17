@@ -1,27 +1,19 @@
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session
-
-from app.core.config import settings
-from app.infrastructure.database.session import get_db
-from app.features.auth.models import User
-from app.features.google_integration.oauth_client import (
-    create_google_authorization_url,
-)
-from app.features.google_integration.oauth_transaction_service import (
-    create_oauth_transaction,
-)
-from app.shared.enums.roles import UserRole
-from app.shared.security.authorization import require_roles
-
 
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import Request
-from fastapi.responses import JSONResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Request,
+)
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.features.auth.models import User
 from app.features.google_integration.encryption import encrypt_token
 from app.features.google_integration.models import GoogleIntegration
 from app.features.google_integration.oauth_client import (
@@ -32,6 +24,10 @@ from app.features.google_integration.oauth_transaction_service import (
     create_oauth_transaction,
     consume_oauth_transaction,
 )
+from app.infrastructure.database.session import get_db
+from app.shared.enums.roles import UserRole
+from app.shared.security.authorization import require_roles
+
 
 router = APIRouter(
     prefix="/integrations/google",
@@ -40,6 +36,7 @@ router = APIRouter(
 
 GOOGLE_STATE_COOKIE = "google_oauth_state"
 OAUTH_TRANSACTION_MAX_AGE = 600
+
 
 
 
