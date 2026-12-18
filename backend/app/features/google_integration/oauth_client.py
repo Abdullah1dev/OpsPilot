@@ -16,6 +16,16 @@ GOOGLE_SHEETS_SCOPE = (
     "https://www.googleapis.com/auth/spreadsheets.readonly"
 )
 
+GOOGLE_OIDC_SCOPES = (
+    "openid email"
+)
+
+GOOGLE_REQUIRED_SCOPES = (
+    GOOGLE_SHEETS_SCOPE,
+    "openid",
+    "email",
+)
+
 
 def create_google_oauth_client() -> AsyncOAuth2Client:
     if not settings.google_oauth_client_id:
@@ -31,7 +41,10 @@ def create_google_oauth_client() -> AsyncOAuth2Client:
     return AsyncOAuth2Client(
         client_id=settings.google_oauth_client_id,
         client_secret=settings.google_oauth_client_secret,
-        scope=GOOGLE_SHEETS_SCOPE,
+        scope=(
+            f"{GOOGLE_SHEETS_SCOPE} "
+            f"{GOOGLE_OIDC_SCOPES}"
+        ),
         redirect_uri=settings.google_oauth_redirect_uri,
         code_challenge_method="S256",
     )
@@ -40,6 +53,7 @@ def create_google_oauth_client() -> AsyncOAuth2Client:
 async def create_google_authorization_url(
     state: str,
     code_verifier: str,
+    nonce: str,
 ) -> str:
     client = create_google_oauth_client()
 
@@ -49,6 +63,7 @@ async def create_google_authorization_url(
                 GOOGLE_AUTHORIZATION_URL,
                 state=state,
                 code_verifier=code_verifier,
+                nonce=nonce,
                 access_type="offline",
                 prompt="consent",
                 include_granted_scopes="true",
@@ -56,7 +71,6 @@ async def create_google_authorization_url(
         )
 
     return authorization_url
-
 
 
 async def exchange_google_authorization_code(
