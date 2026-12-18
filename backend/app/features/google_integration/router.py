@@ -61,7 +61,7 @@ async def connect_google(
 ):
     try:
         # 1. Create and store the OAuth transaction.
-        transaction, state, code_verifier = (
+        transaction, state, code_verifier, nonce = (
             create_oauth_transaction(
                 db=db,
                 admin_user_id=current_user.id,
@@ -73,6 +73,7 @@ async def connect_google(
             await create_google_authorization_url(
                 state=state,
                 code_verifier=code_verifier,
+                nonce=nonce,
             )
         )
 
