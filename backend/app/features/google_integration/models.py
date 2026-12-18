@@ -24,6 +24,12 @@ class GoogleIntegration(Base):
         nullable=False,
     )
 
+    # Stable Google OpenID Connect subject identifier.
+    google_account_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
     access_token_encrypted: Mapped[str] = mapped_column(
         Text,
         nullable=False,
@@ -77,6 +83,12 @@ class GoogleOAuthTransaction(Base):
     code_verifier_encrypted: Mapped[str] = mapped_column(
         Text,
         nullable=False,
+    )
+
+    # SHA-256 hash of the OIDC nonce.
+    nonce_hash: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
     )
 
     initiated_by: Mapped[int] = mapped_column(
