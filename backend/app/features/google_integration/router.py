@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from datetime import datetime, timezone
 
@@ -14,6 +15,9 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.features.auth.models import User
 from app.features.google_integration.encryption import encrypt_token
+from app.features.google_integration.id_token_verifier import (
+    verify_google_id_token,
+)
 from app.features.google_integration.models import GoogleIntegration
 from app.features.google_integration.oauth_client import (
     GOOGLE_SHEETS_SCOPE,
@@ -60,7 +64,6 @@ async def connect_google(
     ),
 ):
     try:
-        # 1. Create and store the OAuth transaction.
         transaction, state, code_verifier, nonce = (
             create_oauth_transaction(
                 db=db,
@@ -68,7 +71,6 @@ async def connect_google(
             )
         )
 
-        # 2. Generate Google's authorization URL.
         authorization_url = (
             await create_google_authorization_url(
                 state=state,
@@ -77,7 +79,6 @@ async def connect_google(
             )
         )
 
-        # 3. Persist the transaction before redirecting.
         db.commit()
 
     except Exception as exc:
@@ -88,13 +89,11 @@ async def connect_google(
             detail="Unable to initiate Google authorization.",
         ) from exc
 
-    # 4. Redirect the browser to Google.
     response = RedirectResponse(
         url=authorization_url,
         status_code=302,
     )
 
-    # 5. Bind the callback to the initiating browser.
     response.set_cookie(
         key=GOOGLE_STATE_COOKIE,
         value=state,
@@ -147,6 +146,7 @@ async def google_callback(
         )
 
         admin_user_id = transaction.initiated_by
+        nonce_hash = transaction.nonce_hash
 
         # Commit consumption before contacting Google.
         db.commit()
@@ -197,6 +197,7 @@ async def google_callback(
     access_token = token.get("access_token")
     refresh_token = token.get("refresh_token")
     expires_at = token.get("expires_at")
+    encoded_id_token = token.get("id_token")
 
     if not access_token or not expires_at:
         return oauth_error_response(
@@ -204,7 +205,29 @@ async def google_callback(
             "Google returned an incomplete token response.",
         )
 
-    # Step 6: Verify the required Google Sheets permission.
+    # Step 6: Verify Google's ID token and OAuth nonce.
+    if not encoded_id_token or not nonce_hash:
+        return oauth_error_response(
+            502,
+            "Google did not provide the required identity information.",
+        )
+
+    try:
+        google_claims = await asyncio.to_thread(
+            verify_google_id_token,
+            encoded_id_token,
+            nonce_hash,
+        )
+
+        google_account_id = google_claims["sub"]
+
+    except Exception:
+        return oauth_error_response(
+            401,
+            "Google account identity verification failed.",
+        )
+
+    # Step 7: Verify the required Google Sheets permission.
     raw_scopes = token.get("scope") or ""
 
     granted_scopes = (
@@ -219,23 +242,36 @@ async def google_callback(
             "Google did not grant the required Sheets read-only permission.",
         )
 
-    # Step 7: Find an existing Google integration.
+    # Step 8: Find the existing Google integration.
     integration = db.scalar(
         select(GoogleIntegration).where(
             GoogleIntegration.provider == "google_sheets"
         )
     )
 
-    # A first-time connection must receive a refresh token.
-    if not refresh_token and integration is None:
-        return oauth_error_response(
-            502,
-            "Google did not provide a refresh token.",
-        )
+    # A refresh token must be available for a first-time
+    # connection or when connecting a different Google account.
+    if integration is None:
+        if not refresh_token:
+            return oauth_error_response(
+                502,
+                "Google did not provide a refresh token.",
+            )
 
-    # Step 8: Encrypt tokens and persist the integration.
+    else:
+        existing_account_id = integration.google_account_id
+
+        if existing_account_id != google_account_id and not refresh_token:
+            return oauth_error_response(
+                409,
+                "Google did not provide a refresh token for the new account. "
+                "The existing integration was not changed.",
+            )
+
+    # Step 9: Encrypt tokens and persist the integration.
     try:
         integration_data = {
+            "google_account_id": google_account_id,
             "access_token_encrypted": encrypt_token(access_token),
             "token_expires_at": datetime.fromtimestamp(
                 float(expires_at),
@@ -245,8 +281,7 @@ async def google_callback(
             "connected_by": admin_user_id,
         }
 
-        # Preserve the previous refresh token if Google
-        # does not issue a replacement during reconnection.
+        # Save a newly issued refresh token.
         if refresh_token:
             integration_data["refresh_token_encrypted"] = (
                 encrypt_token(refresh_token)
@@ -257,6 +292,7 @@ async def google_callback(
                 provider="google_sheets",
                 **integration_data,
             )
+
             db.add(integration)
 
         else:
@@ -273,7 +309,7 @@ async def google_callback(
             "Unable to save Google integration.",
         )
 
-    # Step 9: Confirm success and remove the temporary cookie.
+    # Step 10: Confirm success and remove the temporary cookie.
     response = JSONResponse(
         content={
             "status": "connected",
