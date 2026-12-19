@@ -362,3 +362,46 @@ async def google_integration_status(
         "token_expires_at": integration.token_expires_at,
         "scopes": integration.scopes,
     }
+    
+
+
+#disconnect google mcp endpoint
+@router.delete("/disconnect")
+async def disconnect_google(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+):
+    # Find the existing Google integration.
+    integration = db.scalar(
+        select(GoogleIntegration).where(
+            GoogleIntegration.provider == "google_sheets"
+        )
+    )
+
+    if integration is None:
+        return {
+            "disconnected": False,
+            "provider": "google_sheets",
+            "message": "Google Sheets is already disconnected.",
+        }
+
+    try:
+        db.delete(integration)
+        db.commit()
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to disconnect Google Sheets.",
+        )
+
+    return {
+        "disconnected": True,
+        "provider": "google_sheets",
+        "message": "Google Sheets integration disconnected successfully.",
+    }
+
