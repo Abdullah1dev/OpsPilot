@@ -108,6 +108,8 @@ async def connect_google(
     return response
 
 
+
+
 @router.get("/callback")
 async def google_callback(
     request: Request,
@@ -324,3 +326,39 @@ async def google_callback(
     )
 
     return response
+
+
+
+
+
+#tell about mcp connection status
+@router.get("/status")
+async def google_integration_status(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+):
+    # Step 1: Find the Google integration.
+    integration = db.scalar(
+        select(GoogleIntegration).where(
+            GoogleIntegration.provider == "google_sheets"
+        )
+    )
+
+    # Step 2: Handle the disconnected state.
+    if integration is None:
+        return {
+            "connected": False,
+            "provider": "google_sheets",
+            "message": "Google Sheets is not connected.",
+        }
+
+    # Step 3: Return safe integration information.
+    return {
+        "connected": True,
+        "provider": integration.provider,
+        "google_account_id": integration.google_account_id,
+        "token_expires_at": integration.token_expires_at,
+        "scopes": integration.scopes,
+    }
