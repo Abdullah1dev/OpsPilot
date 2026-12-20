@@ -89,9 +89,12 @@ async def connect_google(
             detail="Unable to initiate Google authorization.",
         ) from exc
 
-    response = RedirectResponse(
-        url=authorization_url,
-        status_code=302,
+    response = JSONResponse(
+        content={
+            "status": "authorization_required",
+            "authorization_url": authorization_url,
+            "message": "Open the authorization URL to connect Google Sheets.",
+        }
     )
 
     response.set_cookie(
@@ -120,6 +123,17 @@ async def google_callback(
 ):
     # Step 1: Read the state cookie.
     cookie_state = request.cookies.get(GOOGLE_STATE_COOKIE)
+    
+    print("DEBUG - OAuth callback diagnostics:")
+    print("Has authorization code:", bool(code))
+    print("Has returned state:", bool(state))
+    print("Has state cookie:", bool(cookie_state))
+
+    if state and cookie_state:
+        print(
+            "State matches cookie:",
+            secrets.compare_digest(state, cookie_state),
+        )
 
     if error:
         return oauth_error_response(
@@ -231,6 +245,7 @@ async def google_callback(
 
     # Step 7: Verify the required Google Sheets permission.
     raw_scopes = token.get("scope") or ""
+    print("DEBUG - Google returned scopes:", repr(raw_scopes))
 
     granted_scopes = (
         raw_scopes.split()
