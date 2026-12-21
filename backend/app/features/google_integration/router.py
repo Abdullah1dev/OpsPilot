@@ -31,7 +31,12 @@ from app.features.google_integration.oauth_transaction_service import (
 from app.infrastructure.database.session import get_db
 from app.shared.enums.roles import UserRole
 from app.shared.security.authorization import require_roles
+from app.features.google_integration.mcp_client import (
+    list_google_sheets_mcp_tools,
+)
+import logging
 
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/integrations/google",
@@ -419,4 +424,37 @@ async def disconnect_google(
         "provider": "google_sheets",
         "message": "Google Sheets integration disconnected successfully.",
     }
+    
+    
+   
+@router.get("/mcp/tools")
+async def inspect_google_sheets_mcp_tools(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+):
+    try:
+        tools_result = await list_google_sheets_mcp_tools(db)
 
+        return {
+            "provider": "google_sheets",
+            "tools": [
+                {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "input_schema": tool.input_schema,
+                }
+                for tool in tools_result.tools
+            ],
+        }
+
+    except Exception:
+        logger.exception(
+            "Google Sheets MCP tool discovery failed."
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve Google Sheets MCP tools.",
+        )
