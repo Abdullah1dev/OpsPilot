@@ -8,6 +8,13 @@ from fastapi import (
     HTTPException,
     Request,
 )
+from fastapi import HTTPException
+from app.core.config import settings
+
+from app.features.google_integration.mcp_client import (
+    call_google_sheets_mcp_tool,
+)
+
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -34,6 +41,7 @@ from app.shared.security.authorization import require_roles
 from app.features.google_integration.mcp_client import (
     list_google_sheets_mcp_tools,
 )
+
 import logging
 
 logger = logging.getLogger(__name__)
@@ -457,4 +465,64 @@ async def inspect_google_sheets_mcp_tools(
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve Google Sheets MCP tools.",
+        )
+
+
+
+
+
+
+@router.get("/mcp/spreadsheet-info")
+async def get_google_spreadsheet_info(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+):
+    spreadsheet_id = settings.google_supplier_spreadsheet_id
+
+    if not spreadsheet_id:
+        raise HTTPException(
+            status_code=500,
+            detail="Google supplier spreadsheet ID is not configured.",
+        )
+
+    try:
+        result = await call_google_sheets_mcp_tool(
+            db=db,
+            tool_name="get_spreadsheet",
+            arguments={
+                "spreadsheetId": spreadsheet_id,
+                "includeGridData": False,
+                "fields": [
+                    "properties.title",
+                    "sheets.properties.sheetId",
+                    "sheets.properties.title",
+                ],
+            },
+        )
+
+        if result.is_error:
+            raise HTTPException(
+                status_code=502,
+                detail="Google Sheets MCP returned an error.",
+            )
+
+        if result.structured_content is not None:
+            return result.structured_content
+
+        return {
+            "content": [
+                block.model_dump(mode="json")
+                for block in result.content
+            ]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve Google spreadsheet information.",
         )
