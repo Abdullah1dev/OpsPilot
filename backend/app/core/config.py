@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     )
     google_token_encryption_key: str | None = None
     
+    google_supplier_spreadsheet_id: str | None = None
+    
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
