@@ -26,3 +26,18 @@ class SupplierOffer(BaseModel):
     available_quantity: int = Field(ge=0)
 
     last_updated: datetime
+
+
+
+
+
+class RejectedSupplierRow(BaseModel):
+    row_number: int
+    errors: list[str]
+
+
+class SupplierParseResult(BaseModel):
+    offers: list[SupplierOffer] = Field(default_factory=list)
+    rejected_rows: list[RejectedSupplierRow] = Field(
+        default_factory=list
+    )
