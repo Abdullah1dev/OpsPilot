@@ -526,3 +526,55 @@ async def get_google_spreadsheet_info(
             status_code=502,
             detail="Unable to retrieve Google spreadsheet information.",
         )
+
+
+#testing endpoint for get supplier rows
+@router.get("/mcp/supplier-rows")
+async def get_supplier_rows(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(
+        require_roles(UserRole.ADMIN)
+    ),
+):
+    spreadsheet_id = settings.google_supplier_spreadsheet_id
+
+    if not spreadsheet_id:
+        raise HTTPException(
+            status_code=500,
+            detail="Google supplier spreadsheet ID is not configured.",
+        )
+
+    try:
+        result = await call_google_sheets_mcp_tool(
+            db=db,
+            tool_name="get_values",
+            arguments={
+                "spreadsheetId": spreadsheet_id,
+                "range": "Supplier_Products!A1:H",
+            },
+        )
+
+        if result.is_error:
+            raise HTTPException(
+                status_code=502,
+                detail="Google Sheets MCP returned an error.",
+            )
+
+        if result.structured_content is not None:
+            return result.structured_content
+
+        return {
+            "content": [
+                block.model_dump(mode="json")
+                for block in result.content
+            ]
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to retrieve supplier records from Google Sheets.",
+        )
