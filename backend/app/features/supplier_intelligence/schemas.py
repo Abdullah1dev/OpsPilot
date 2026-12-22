@@ -42,3 +42,22 @@ class SupplierParseResult(BaseModel):
     rejected_rows: list[RejectedSupplierRow] = Field(
         default_factory=list
     )
+    
+
+
+
+class SourcingRequest(BaseModel):
+    """Input required to evaluate supplier offers."""
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        extra="forbid",
+    )
+
+    sku: str = Field(min_length=1)
+    requested_quantity: int = Field(gt=0)
+    available_quantity: int = Field(ge=0)
+
+    
+    
+
