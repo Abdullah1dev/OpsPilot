@@ -59,5 +59,19 @@ class SourcingRequest(BaseModel):
     available_quantity: int = Field(ge=0)
 
     
+
+
+class SupplierRecommendation(BaseModel):
+    """A supplier capable of fulfilling the entire shortage."""
+
+    supplier_id: str
+    supplier_name: str
+    sku: str
+    available_quantity: int
+    unit_price: Decimal
+    required_quantity: int
+    estimated_total_cost: Decimal
+    currency: str
+
     
 
