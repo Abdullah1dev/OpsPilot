@@ -72,7 +72,9 @@ def parse_supplier_rows(
         row_data = dict(
             zip(EXPECTED_HEADERS, normalized_row)
         )
-
+        
+        row_data["source_row_number"] = row_number
+        
         try:
             offer = SupplierOffer.model_validate(row_data)
             result.offers.append(offer)

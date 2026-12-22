@@ -16,6 +16,7 @@ class SupplierOffer(BaseModel):
     supplier_name: str = Field(min_length=1)
     sku: str = Field(min_length=1)
     product_name: str = Field(min_length=1)
+    source_row_number: int = Field(ge=2)
 
     unit_price: Decimal = Field(gt=0)
 
@@ -31,7 +32,7 @@ class SupplierOffer(BaseModel):
 
 
 
-class RejectedSupplierRow(BaseModel):
+class RejectedSupplierRow(BaseModel): 
     row_number: int
     errors: list[str]
 
