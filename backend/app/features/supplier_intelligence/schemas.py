@@ -75,3 +75,20 @@ class SupplierRecommendation(BaseModel):
 
     
 
+
+
+class SourcingResult(BaseModel):
+    """Final supplier sourcing evaluation."""
+
+    sku: str
+    requested_quantity: int
+    internal_available_quantity: int
+    shortage_quantity: int
+
+    recommendations: list[SupplierRecommendation] = Field(
+        default_factory=list
+    )
+
+    rejected_rows: list[RejectedSupplierRow] = Field(
+        default_factory=list
+    )
