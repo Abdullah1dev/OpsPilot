@@ -41,6 +41,9 @@ from app.shared.security.authorization import require_roles
 from app.features.google_integration.mcp_client import (
     list_google_sheets_mcp_tools,
 )
+from app.features.supplier_intelligence.service import (
+    load_supplier_offers,
+)
 
 import logging
 
@@ -529,6 +532,7 @@ async def get_google_spreadsheet_info(
 
 
 #testing endpoint for get supplier rows
+
 @router.get("/mcp/supplier-rows")
 async def get_supplier_rows(
     db: Session = Depends(get_db),
@@ -545,30 +549,12 @@ async def get_supplier_rows(
         )
 
     try:
-        result = await call_google_sheets_mcp_tool(
+        result = await load_supplier_offers(
             db=db,
-            tool_name="get_values",
-            arguments={
-                "spreadsheetId": spreadsheet_id,
-                "range": "Supplier_Products!A1:H",
-            },
+            spreadsheet_id=spreadsheet_id,
         )
 
-        if result.is_error:
-            raise HTTPException(
-                status_code=502,
-                detail="Google Sheets MCP returned an error.",
-            )
-
-        if result.structured_content is not None:
-            return result.structured_content
-
-        return {
-            "content": [
-                block.model_dump(mode="json")
-                for block in result.content
-            ]
-        }
+        return result.model_dump(mode="json")
 
     except HTTPException:
         raise
@@ -576,5 +562,5 @@ async def get_supplier_rows(
     except Exception:
         raise HTTPException(
             status_code=502,
-            detail="Unable to retrieve supplier records from Google Sheets.",
+            detail="Unable to process supplier records.",
         )
