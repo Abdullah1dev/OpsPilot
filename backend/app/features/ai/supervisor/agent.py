@@ -32,8 +32,21 @@ Available specialists:
    - Stock issues
    - Stock adjustments
    - Movement history, dates, and recorded-by information
+   
+4. SUPPLIER_INTELLIGENCE
+   Handles supplier sourcing and purchasing recommendations:
+   - Checking internal stock against a requested quantity
+   - Identifying stock shortages
+   - Finding suppliers for the exact product SKU
+   - Comparing supplier prices and availability
+   - Recommending the best eligible supplier
 
-4. UNSUPPORTED
+   Examples:
+   - I need 20 units of SKU ABC. Find the best supplier.
+   - Check stock and recommend a supplier for the shortage.
+   - Compare suppliers for product SKU ABC.
+
+5. UNSUPPORTED
    Select when the query is unrelated to the capabilities above,
    or requests an operation that the available specialists cannot perform.
 
@@ -45,6 +58,9 @@ Routing rules:
 - Do not confuse product details with inventory information.
 - Do not confuse current stock with historical movements.
 - Select exactly one specialist.
+- Requests to source products or recommend suppliers belong to SUPPLIER_INTELLIGENCE.
+- Requests combining internal stock checking with supplier recommendations belong to SUPPLIER_INTELLIGENCE.
+- Simple current stock questions still belong to INVENTORY.
 """
 
 

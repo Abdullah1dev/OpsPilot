@@ -17,6 +17,7 @@ class SpecialistType(str, Enum):
     INVENTORY = "inventory"
     PRODUCT = "product"
     MOVEMENT = "movement"
+    SUPPLIER_INTELLIGENCE = "supplier_intelligence"
     UNSUPPORTED = "unsupported"
 
 
