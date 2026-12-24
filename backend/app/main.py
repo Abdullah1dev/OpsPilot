@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 
 from app.core.config import settings
@@ -8,6 +7,9 @@ from app.features.products.router import router as products_router
 from app.features.ai.router import router as ai_router
 from app.features.google_integration.router import (
     router as google_integration_router,
+)
+from app.features.supplier_intelligence.router import (
+    router as supplier_intelligence_router,
 )
 
 app = FastAPI(
@@ -22,6 +24,7 @@ app.include_router(products_router)
 
 app.include_router(ai_router)
 app.include_router(google_integration_router)
+app.include_router(supplier_intelligence_router)
 
 @app.get("/health")
 def health_check():
