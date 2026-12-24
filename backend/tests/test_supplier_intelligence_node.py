@@ -8,12 +8,14 @@ from app.features.ai.supplier_intelligence_node import (
 )
 
 
-def test_supplier_node_handles_missing_quantity(monkeypatch):
+
+
+def test_supplier_node_handles_missing_product(monkeypatch):
 
     intent = SimpleNamespace(
         sku=None,
-        product_name="Samsung",
-        requested_quantity=None,
+        product_name=None,
+        requested_quantity=20,
     )
 
     extractor = Mock()
@@ -41,11 +43,10 @@ def test_supplier_node_handles_missing_quantity(monkeypatch):
     )
 
     context = Mock(spec=AIToolContext)
-
     node = create_supplier_intelligence_node(context)
 
     state = {
-        "user_query": "Find the best supplier for Samsung.",
+        "user_query": "I need 20 units. Find the best supplier.",
         "user_id": 3,
         "specialist": None,
         "tool_result": None,
@@ -55,7 +56,7 @@ def test_supplier_node_handles_missing_quantity(monkeypatch):
 
     result = asyncio.run(node(state))
 
-    assert "How many units do you need?" in result["final_response"]
+    assert "Which product do you want to source?" in result["final_response"]
     assert result["error"] is None
 
     inventory_mock.assert_not_called()
