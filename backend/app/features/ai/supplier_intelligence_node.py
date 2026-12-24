@@ -15,12 +15,13 @@ from app.features.ai.state import OpsPilotState
 logger = logging.getLogger(__name__)
 
 
+
 def create_supplier_intelligence_node(context: AIToolContext):
 
     async def supplier_intelligence_node(state: OpsPilotState) -> dict:
 
         try:
-            # Step 1: Extract sourcing information from the user's question.
+            # Step 1: Extract sourcing information.
             extractor = get_llm().with_structured_output(
                 SupplierSourcingIntent
             )
@@ -30,18 +31,43 @@ def create_supplier_intelligence_node(context: AIToolContext):
                     SystemMessage(
                         content=(
                             "Extract supplier sourcing information from "
-                            "the user's request. Return only information "
-                            "explicitly provided by the user. Never invent "
-                            "a SKU, product name, or requested quantity. "
+                            "the user's request. Identify the product SKU "
+                            "or product name whenever explicitly mentioned. "
+                            "Extract the requested quantity if provided. "
+                            "Never invent a SKU, product name, or quantity. "
                             "If both SKU and product name are provided, "
-                            "extract both."
+                            "extract both. "
+                            "If the user mentions a product name without a SKU, "
+                            "populate product_name and leave sku as null. "
+                            "If no quantity is specified, return null."
                         )
                     ),
                     HumanMessage(content=state["user_query"]),
                 ]
             )
 
-            # Step 2: Resolve the product using internal inventory.
+            # Step 2: Validate the extracted product identifier.
+            if not intent.sku and not intent.product_name:
+                return {
+                    "final_response": (
+                        "Which product do you want to source? "
+                        "Please provide its name or SKU."
+                    ),
+                    "error": None,
+                }
+
+            # Step 3: Validate the requested quantity.
+            if intent.requested_quantity is None:
+                return {
+                    "final_response": (
+                        "How many units do you need? "
+                        "Please specify the requested quantity "
+                        "so I can check inventory and supplier availability."
+                    ),
+                    "error": None,
+                }
+
+            # Step 4: Resolve the product using internal inventory.
             inventory = get_inventory(
                 db=context.db,
                 current_user=context.current_user,
@@ -49,7 +75,7 @@ def create_supplier_intelligence_node(context: AIToolContext):
                 sku=intent.sku,
             )
 
-            # Step 3: Run the existing supplier sourcing workflow.
+            # Step 5: Run the existing supplier sourcing workflow.
             result = await get_supplier_recommendations(
                 db=context.db,
                 current_user=context.current_user,
@@ -57,7 +83,7 @@ def create_supplier_intelligence_node(context: AIToolContext):
                 requested_quantity=intent.requested_quantity,
             )
 
-            # Step 4: Prepare the response.
+            # Step 6: Prepare the response.
             if result.shortage_quantity == 0:
                 response = (
                     f"Internal inventory has sufficient stock for "

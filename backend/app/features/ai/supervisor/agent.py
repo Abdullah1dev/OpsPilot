@@ -69,7 +69,10 @@ Routing rules:
 def create_supervisor_agent():
     llm = get_llm()
 
-    structured_llm = llm.with_structured_output(SupervisorDecision)
+    structured_llm = llm.with_structured_output(
+         SupervisorDecision,
+         method="function_calling",
+      )
 
     prompt = ChatPromptTemplate.from_messages(
         [
