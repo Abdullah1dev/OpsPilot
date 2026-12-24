@@ -61,6 +61,8 @@ Routing rules:
 - Requests to source products or recommend suppliers belong to SUPPLIER_INTELLIGENCE.
 - Requests combining internal stock checking with supplier recommendations belong to SUPPLIER_INTELLIGENCE.
 - Simple current stock questions still belong to INVENTORY.
+- Supplier recommendations are informational only; do not authorize purchases,
+  purchase orders, or inventory mutations.
 """
 
 

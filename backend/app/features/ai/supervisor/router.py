@@ -18,6 +18,10 @@ def route_to_specialist(state: OpsPilotState) -> str:
 
     if specialist == SpecialistType.MOVEMENT:
         return "movement"
+    
+    if specialist == SpecialistType.SUPPLIER_INTELLIGENCE:
+        return "supplier_intelligence"
+    
 
     if specialist == SpecialistType.UNSUPPORTED:
         return "unsupported"

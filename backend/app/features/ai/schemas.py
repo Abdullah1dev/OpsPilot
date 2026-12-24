@@ -96,3 +96,21 @@ class AIResponse(BaseModel):
     response: str = Field(min_length=1)
     specialist: SpecialistType
     success: bool
+
+
+
+class SupplierSourcingIntent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sku: str | None = Field(default=None, min_length=1)
+    product_name: str | None = Field(default=None, min_length=1)
+    requested_quantity: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_product_identifier(self):
+        if not self.sku and not self.product_name:
+            raise ValueError(
+                "A product SKU or product name is required."
+            )
+
+        return self
