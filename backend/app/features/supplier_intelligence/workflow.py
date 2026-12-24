@@ -26,6 +26,9 @@ async def get_supplier_recommendations(
 
     sku = sku.strip()
 
+    if not sku:
+        raise ValueError("SKU cannot be empty.")
+
     # Step 1: Retrieve internal inventory.
     inventory = get_inventory(
         db=db,
@@ -40,14 +43,14 @@ async def get_supplier_recommendations(
         available_quantity=inventory.quantity_available,
     )
 
-    # Step 3: If internal stock is sufficient, do not contact Google Sheets.
+    # Step 3: Skip Google Sheets if internal stock is sufficient.
     if inventory.quantity_available >= requested_quantity:
         return evaluate_supplier_offers(
             request=sourcing_request,
             parsed_result=SupplierParseResult(),
         )
 
-    # Step 4: A shortage exists, so supplier data is required.
+    # Step 4: Retrieve supplier data when a shortage exists.
     spreadsheet_id = settings.google_supplier_spreadsheet_id
 
     if not spreadsheet_id:
