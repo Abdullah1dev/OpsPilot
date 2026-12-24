@@ -6,6 +6,9 @@ from app.features.ai.state import OpsPilotState
 from app.features.ai.product_agent.graph import create_product_graph
 from app.features.ai.inventory_agent.graph import create_inventory_graph
 from app.features.ai.movement_agent.graph import create_movement_graph
+from app.features.ai.supplier_intelligence_node import (
+    create_supplier_intelligence_node,
+)
 
 import logging
 
@@ -55,11 +58,13 @@ def create_specialist_nodes(context: AIToolContext):
     product_graph = create_product_graph(context)
     inventory_graph = create_inventory_graph(context)
     movement_graph = create_movement_graph(context)
+    supplier_intelligence_node = create_supplier_intelligence_node(context)
 
     return {
         "product": lambda state: run_specialist(product_graph, state),
         "inventory": lambda state: run_specialist(inventory_graph, state),
         "movement": lambda state: run_specialist(movement_graph, state),
+         "supplier_intelligence": supplier_intelligence_node,
     }
     
 
