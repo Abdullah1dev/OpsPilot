@@ -29,7 +29,7 @@ router = APIRouter(
     response_model=AIResponse,
     summary="Ask OpsPilot an operational question",
 )
-def ask_ai(
+async def ask_ai(
     request: AIQueryRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(
@@ -54,7 +54,7 @@ def ask_ai(
     }
 
     try:
-        result = graph.invoke(initial_state)
+        result = await graph.ainvoke(initial_state)
 
         specialist = result.get("specialist")
 
