@@ -1,6 +1,9 @@
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal
+
+from pydantic import Field, field_validator
 
 # Locate the OpsPilot project root
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -17,8 +20,16 @@ class Settings(BaseSettings):
     database_name: str = "opspilot"
     
     jwt_secret_key: str
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
+    jwt_algorithm: Literal["HS256"] = "HS256"
+    access_token_expire_minutes: int = Field(default=30, gt=0)
+
+    @field_validator("jwt_secret_key")
+    
+    @classmethod
+    def validate_jwt_secret(cls, value: str) -> str:
+        if len(value.encode("utf-8")) < 32:
+            raise ValueError("JWT secret must be at least 32 bytes")
+        return value
     
     
     openrouter_api_key: str
